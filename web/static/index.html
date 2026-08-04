@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WOLF STREET - AI Trading Office</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=20260719-flow2">
+  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js" defer></script>
+</head>
+<body>
+  <div class="app-shell hud-shell">
+    <header class="topbar hud-topbar">
+      <div class="brand-lockup">
+        <span class="brand-mark">WS</span>
+        <div>
+          <div class="brand-name">WOLF STREET</div>
+          <div class="brand-sub">AI trading office</div>
+        </div>
+      </div>
+
+      <div class="status-stack">
+        <div class="status-pill" id="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">Starting...</span>
+        </div>
+        <span class="scan-label" id="scan-label">Scan #0</span>
+      </div>
+
+      <div class="market-ticker" id="market-ticker">
+        <span>Scanner</span>
+        <strong id="current-scan-sym">-</strong>
+        <span id="scan-progress-text">0/12</span>
+      </div>
+
+      <div class="top-metrics">
+        <div class="metric"><span>Balance</span><strong id="hdr-balance">$10,000.00</strong></div>
+        <div class="metric"><span>P&amp;L</span><strong id="hdr-pnl">$0.00</strong></div>
+        <div class="metric"><span>Win Rate</span><strong id="hdr-winrate">-</strong></div>
+        <div class="metric"><span>Margin</span><strong id="hdr-margin">-</strong></div>
+        <div class="metric"><span>Open</span><strong id="hdr-open">0</strong></div>
+      </div>
+    </header>
+
+    <div id="live-banner" class="live-banner" hidden>
+      <span class="live-banner-dot"></span>
+      <span id="live-banner-text">LIVE — REAL MONEY (BYBIT)</span>
+      <button id="live-pause-btn" class="live-pause-btn" type="button" onclick="toggleLivePause()">Pause</button>
+    </div>
+    <div id="critical-alerts-banner" class="critical-alerts-banner" hidden></div>
+    <div id="loss-streak-banner" class="loss-streak-banner" hidden></div>
+    <div id="data-banner" class="data-banner" hidden></div>
+
+    <main class="workspace hud-workspace">
+      <aside class="hud-panel hud-left">
+        <section class="chart-panel panel hud-card">
+          <div class="panel-head compact">
+            <div>
+              <span class="panel-kicker">LIVE CHART</span>
+              <h1 id="chart-symbol-label">BTC/USDT - 15m</h1>
+            </div>
+            <div class="chart-actions">
+              <div class="tf-switcher" aria-label="Timeframe">
+                <button class="tf-btn active" type="button" onclick="switchTF('15m')">15m</button>
+                <button class="tf-btn" type="button" onclick="switchTF('1h')">1h</button>
+                <button class="tf-btn" type="button" onclick="switchTF('4h')">4h</button>
+              </div>
+              <time id="clock">--:--:--</time>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap hud-chart-wrap">
+            <div id="mainChart" class="tv-chart" aria-label="Price chart">
+              <canvas id="mainChartCanvas"></canvas>
+            </div>
+          </div>
+          <div class="indicator-strip" id="chart-indicators-row">
+            <span class="ind-chip" id="ind-rsi">RSI: -</span>
+            <span class="ind-chip" id="ind-macd">MACD: -</span>
+            <span class="ind-chip" id="ind-bb">BB: -</span>
+            <span class="ind-chip" id="ind-stoch">Stoch: -</span>
+            <span class="ind-chip" id="ind-atr">ATR: -</span>
+            <span class="ind-chip" id="ind-ema">EMA: -</span>
+          </div>
+        </section>
+
+        <section class="hud-card gauge-card">
+          <div class="mini-gauge">
+            <div class="fear-gauge" id="fear-gauge" style="--score: 50">
+              <span id="fear-value">50</span>
+            </div>
+            <div>
+              <span class="panel-kicker">MARKET MOOD</span>
+              <strong id="fear-label">Neutral</strong>
+              <p id="fear-line">The market is calm.</p>
+            </div>
+          </div>
+          <div class="mini-gauge">
+            <div class="confidence-ring" id="ai-confidence-gauge" style="--score: 0">
+              <span id="ai-confidence-value">0%</span>
+            </div>
+            <div>
+              <span class="panel-kicker">AI CONFIDENCE</span>
+              <strong id="ai-confidence-label">WAIT</strong>
+              <p>The council is assessing risk and direction.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-card agents-hud">
+          <header class="rail-head">
+            <div class="rail-title">
+              <span class="rail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 18V9m5 9V5m6 13v-7m5 7V3" />
+                </svg>
+              </span>
+              <div>
+                <span class="panel-kicker">AI TRADING DESK</span>
+                <h2>Desk Agents</h2>
+              </div>
+            </div>
+            <div class="live-indicator">
+              <span class="live-dot"></span>
+              <strong>LIVE</strong>
+            </div>
+          </header>
+          <div class="agent-grid">
+            <article class="agent-card agent-card--ceo" id="agent-direk" data-agent="direk" data-status="waiting">
+              <div class="agent-top">
+                <div class="agent-avatar role-ceo" aria-hidden="true"><span>DX</span><i class="agent-presence"></i></div>
+                <div class="agent-identity"><div class="agent-row"><h3>DIRECTOR</h3><span class="role-badge">CEO</span></div><p>Final decision</p></div>
+                <span class="agent-state"><i></i>WAIT</span>
+              </div>
+              <div class="agent-message"><span class="message-label">Current assessment</span><strong id="direk-line">Waiting for team alignment.</strong></div>
+              <div class="agent-footer"><span>Consensus engine</span><div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+            </article>
+            <article class="agent-card agent-card--ta" id="agent-igl" data-agent="igl" data-status="scanning">
+              <div class="agent-top">
+                <div class="agent-avatar role-ta" aria-hidden="true"><span>TA</span><i class="agent-presence"></i></div>
+                <div class="agent-identity"><div class="agent-row"><h3>EAGLE</h3><span class="role-badge">TA</span></div><p>Technical analysis</p></div>
+                <span class="agent-state"><i></i>SCAN</span>
+              </div>
+              <div class="agent-message"><span class="message-label">Indicators</span><strong id="igl-line">RSI -, MACD -.</strong></div>
+              <div class="agent-footer"><span>RSI · MACD · EMA · Volume</span><div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+            </article>
+            <article class="agent-card agent-card--risk" id="agent-barri" data-agent="barri" data-status="active">
+              <div class="agent-top">
+                <div class="agent-avatar role-risk" aria-hidden="true"><span>RK</span><i class="agent-presence"></i></div>
+                <div class="agent-identity"><div class="agent-row"><h3>BARRY</h3><span class="role-badge">RISK</span></div><p>Risk management</p></div>
+                <span class="agent-state"><i></i>SAFE</span>
+              </div>
+              <div class="agent-message"><span class="message-label">Position control</span><strong id="barri-line">Drawdown is limited.</strong></div>
+              <div class="agent-footer"><span>SL · Exposure · Drawdown</span><div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+            </article>
+            <article class="agent-card agent-card--exec" id="agent-flash" data-agent="flash" data-status="ready">
+              <div class="agent-top">
+                <div class="agent-avatar role-exec" aria-hidden="true"><span>FX</span><i class="agent-presence"></i></div>
+                <div class="agent-identity"><div class="agent-row"><h3>FLASH</h3><span class="role-badge">EXEC</span></div><p>Trade execution</p></div>
+                <span class="agent-state"><i></i>READY</span>
+              </div>
+              <div class="agent-message"><span class="message-label">Execution</span><strong id="flash-line">Ready for a strategy.</strong></div>
+              <div class="agent-footer"><span>Entry · Slippage · Orders</span><div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+            </article>
+            <article class="agent-card agent-card--news" id="agent-sovun" data-agent="sovun" data-status="scanning">
+              <div class="agent-top">
+                <div class="agent-avatar role-news" aria-hidden="true"><span>NW</span><i class="agent-presence"></i></div>
+                <div class="agent-identity"><div class="agent-row"><h3>OWL</h3><span class="role-badge" id="sovun-badge">NEWS</span></div><p>News and events</p></div>
+                <span class="agent-state"><i></i>READ</span>
+              </div>
+              <div class="agent-message"><span class="message-label">News context</span><strong id="sovun-line">Reading news feeds...</strong></div>
+              <div class="agent-footer"><span>Macro · Crypto · Breaking</span><div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+            </article>
+            <article class="agent-card agent-card--mood" id="agent-psikh" data-agent="psikh" data-status="scanning">
+              <div class="agent-top">
+                <div class="agent-avatar role-mood" aria-hidden="true"><span>MD</span><i class="agent-presence"></i></div>
+                <div class="agent-identity"><div class="agent-row"><h3>PSYCHE</h3><span class="role-badge" id="psikh-badge">MOOD</span></div><p>Market mood</p></div>
+                <span class="agent-state"><i></i>LISTEN</span>
+              </div>
+              <div class="agent-message"><span class="message-label">Crowd behavior</span><strong id="psikh-line">Listening to the crowd...</strong></div>
+              <div class="agent-footer"><span>Fear · Greed · Social</span><div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+            </article>
+            <article class="agent-card agent-card--rnd" id="agent-voron" data-agent="voron" data-status="waiting">
+              <div class="agent-top">
+                <div class="agent-avatar role-rnd" aria-hidden="true"><span>RD</span><i class="agent-presence"></i></div>
+                <div class="agent-identity"><div class="agent-row"><h3>RAVEN</h3><span class="role-badge" id="voron-badge">R&amp;D</span></div><p>Market research</p></div>
+                <span class="agent-state"><i></i>WAIT</span>
+              </div>
+              <div class="agent-message"><span class="message-label">Research</span><strong id="voron-line">Waiting for new data.</strong></div>
+              <div class="agent-footer"><span>Patterns · Regimes · Tests</span><div class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+            </article>
+          </div>
+        </section>
+      </aside>
+
+      <section class="office-floor panel hud-office">
+        <header class="desk-screen">
+          <div class="board-copy">
+            <div class="board-heading">
+              <span class="panel-kicker">OFFICE BOARD</span>
+              <span class="system-status"><i></i>SYSTEM ONLINE</span>
+            </div>
+            <h2 id="office-board-title">The team is waiting for its first scan</h2>
+            <p class="board-description">Agents analyze the market, share findings, and form one decision.</p>
+          </div>
+          <div class="decision-panel">
+            <span>FINAL DECISION</span>
+            <div class="decision-chip is-hold hold" id="decision-chip">HOLD</div>
+          </div>
+        </header>
+
+        <div class="office3d-wrap" id="office3d-wrap" aria-label="AI trading team - 3D office">
+          <canvas id="office3d-canvas"></canvas>
+          <div class="office3d-shade" aria-hidden="true"></div>
+          <div class="office3d-grid" aria-hidden="true"></div>
+          <div class="office3d-toolbar">
+            <div class="office-metric"><span>AGENTS</span><strong>7 / 7</strong></div>
+            <div class="office-metric"><span>MARKET MODE</span><strong id="market-mode-value">SCANNING</strong></div>
+            <div class="office-metric"><span>CONSENSUS</span><strong id="consensus-value">0%</strong></div>
+          </div>
+          <div class="office3d-overlay" id="office3d-overlay"></div>
+          <div class="office-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="committee-toast" id="committee-toast" hidden>
+          <strong id="committee-toast-title">AI VERDICT</strong>
+          <span id="committee-toast-text">The council is waiting for a candidate.</span>
+        </div>
+      </section>
+
+      <aside class="hud-panel hud-right">
+        <section class="rail-section panel ai-council-panel hud-card ai-terminal-card">
+          <div class="rail-head">
+            <span>AI Debate Terminal</span>
+            <strong id="ai-council-status">WAIT</strong>
+          </div>
+          <div class="ai-council-window" id="ai-council-window">
+            <div class="ai-empty">The council is waiting for data.</div>
+          </div>
+        </section>
+
+        <section class="rail-section panel hud-card news-panel">
+          <div class="rail-head">
+            <span>News Feed</span>
+            <strong id="news-impact-badge">neutral</strong>
+          </div>
+          <div class="news-feed" id="news-block">
+            <div class="news-item">Loading news...</div>
+          </div>
+        </section>
+
+        <section class="rail-section panel trade-log-panel hud-card">
+          <div class="rail-head">
+            <span>Trade Log</span>
+            <strong id="log-count">0</strong>
+          </div>
+          <div class="console" id="console"></div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="hud-footer">
+      <section class="hud-dock-card strategy-dock">
+        <form class="strategy-console" id="strategy-form">
+          <label for="strategy-input">Strategy for Flash</label>
+          <div class="strategy-input-row">
+            <textarea id="strategy-input" rows="3">RSI &lt; 35 AND price above EMA50 AND MACD bullish — buy with 3x leverage, stop 1.5%, take profit 3%</textarea>
+            <button type="submit" id="strategy-submit">Activate</button>
+          </div>
+          <div class="strategy-status">
+            <div id="strategy-message">Flash is waiting for a command.</div>
+            <pre id="strategy-json">{}</pre>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel scanner-panel hud-dock-card">
+        <div class="panel-head compact">
+          <div><span class="panel-kicker">Scanner</span><h2 id="signal-count">0 signals</h2></div>
+          <div class="segmented">
+            <button class="filter-btn active" type="button" onclick="setFilter('all')">All</button>
+            <button class="filter-btn" type="button" onclick="setFilter('buy')">BUY</button>
+            <button class="filter-btn" type="button" onclick="setFilter('sell')">SELL</button>
+            <button class="filter-btn" type="button" onclick="setFilter('confluence')">Confluence</button>
+          </div>
+        </div>
+        <div class="scanner-tape" id="scanner-tape"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Pair</th><th>Price</th><th>24h</th><th>4h</th><th>1h</th><th>15m</th><th>RSI</th><th>Action</th></tr></thead>
+            <tbody id="scanner-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel positions-panel hud-dock-card">
+        <div class="panel-head compact">
+          <div><span class="panel-kicker">Positions</span><h2><span id="open-pos-count">0</span> open</h2></div>
+          <canvas id="equityChart" aria-label="Equity curve"></canvas>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Current</th><th>Lev</th><th>SL</th><th>TP</th><th>Open P&amp;L</th><th>Locked</th><th>Total</th><th></th></tr></thead>
+            <tbody id="positions-tbody"><tr><td colspan="12" class="empty-msg">No open positions.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel history-panel hud-dock-card">
+        <div class="panel-head compact">
+          <div><span class="panel-kicker">History</span><h2 id="closed-count-badge">0 trades</h2></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>Lev</th><th>Reason</th><th>P&amp;L</th><th>Opened</th><th>Closed</th></tr></thead>
+            <tbody id="history-tbody"><tr><td colspan="10" class="empty-msg">Trade history is empty.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel raven-panel hud-dock-card" id="raven-panel">
+        <div class="panel-head compact">
+          <div><span class="panel-kicker">RAVEN / LIVE ORDER FLOW</span><h2>Bybit order books</h2></div>
+          <div class="raven-actions">
+            <span class="flow-mode-pill" id="raven-flow-badge">CONNECTING</span>
+          </div>
+        </div>
+        <div class="raven-flow-panel">
+          <div class="flow-hero">
+            <div>
+              <span class="flow-label">LIVE SCAN OF 25 PAIRS</span>
+              <strong id="raven-flow-symbol">Connecting...</strong>
+              <p id="raven-flow-reason">The monitor starts with the live bot and continuously checks order books and recent fills.</p>
+            </div>
+            <div class="flow-verdict" id="raven-flow-verdict">WAIT</div>
+          </div>
+
+          <div class="flow-confidence">
+            <div class="flow-delta" id="raven-flow-delta">0.0%</div>
+            <div class="flow-confidence-line">
+              <span id="raven-confidence-before">-</span>
+              <div class="flow-confidence-track"><i id="raven-confidence-fill"></i></div>
+              <span id="raven-confidence-after">-</span>
+            </div>
+          </div>
+
+          <div class="flow-book">
+            <div class="flow-book-row bid">
+              <span>BID depth</span>
+              <div class="flow-book-track"><i id="raven-bid-bar"></i></div>
+              <strong id="raven-bid-depth">-</strong>
+            </div>
+            <div class="flow-book-row ask">
+              <span>ASK depth</span>
+              <div class="flow-book-track"><i id="raven-ask-bar"></i></div>
+              <strong id="raven-ask-depth">-</strong>
+            </div>
+          </div>
+
+          <div class="flow-metrics">
+            <div><span>Spread</span><strong id="raven-spread">-</strong></div>
+            <div><span>Imbalance</span><strong id="raven-imbalance">-</strong></div>
+            <div><span>Trade flow</span><strong id="raven-trade-flow">-</strong></div>
+            <div><span>Pressure</span><strong id="raven-score">-</strong></div>
+          </div>
+
+          <div class="raven-flow-log" id="raven-flow-log">
+            Waiting for the first live Bybit snapshot.
+          </div>
+        </div>
+      </section>
+    </footer>
+  </div>
+  <script src="/static/js/app.js?v=20260725-livebook1"></script>
+  <script type="module" src="/static/js/office3d.js?v=20260719-flow2"></script>
+</body>
+</html>

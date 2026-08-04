@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+loguru
+ccxt
+pandas
+numpy
+pydantic
+pytest
+python-dotenv
+httpx
+websocket-client
+pyarrow

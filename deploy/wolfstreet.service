@@ -1,0 +1,24 @@
+[Unit]
+Description=WOLF STREET live trading bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=wolfstreet
+Group=wolfstreet
+WorkingDirectory=/opt/wolfstreet/app
+EnvironmentFile=/opt/wolfstreet/app/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/wolfstreet/venv/bin/python /opt/wolfstreet/app/main.py
+Restart=always
+RestartSec=10
+TimeoutStopSec=45
+KillSignal=SIGINT
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

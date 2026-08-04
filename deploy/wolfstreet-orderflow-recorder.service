@@ -1,0 +1,16 @@
+[Unit]
+Description=WOLF STREET immutable Bybit order-flow recorder
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=wolfstreet
+WorkingDirectory=/opt/wolfstreet/orderflow-recorder
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/wolfstreet/orderflow-recorder/venv/bin/python scripts/record_orderflow.py --root /opt/wolfstreet/orderflow-capture --status-interval-sec 60 --rotate-minutes 60
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
