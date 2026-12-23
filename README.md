@@ -71,6 +71,7 @@ Copy `.env.example` to `.env`; `.env` is ignored by Git. Only add a key when you
 | `BYBIT_API_KEY` / `BYBIT_API_SECRET` | empty | Required only for Bybit execution. Use a dedicated, least-privilege key. |
 | `OPENROUTER_API_KEY` | empty | Enables the optional AI Council. |
 | `GATEKEEPER_LLM_API_KEY` | empty | Enables the optional dedicated Gatekeeper model. |
+| `ASSETFEED_API_KEY` | empty | Optional [AssetFeed](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=wolf-street) key. Psyche's card then says whether one of the first 3 symbols has at least twice its usual daily mentions, and the sentiment of that day. Daily data, checked once per UTC day, display only. |
 | `LIVE_SYMBOLS` | BTC/USDT, ETH/USDT | Comma-separated market universe. |
 | `RISK_PER_TRADE_PCT` | `1.0` | Base percentage of account equity placed at risk per trade. |
 
