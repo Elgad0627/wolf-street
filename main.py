@@ -25,6 +25,7 @@ from utils.strategy_version import (
     versioned_trades,
 )
 from utils.mood import build_fear_greed
+from utils.crowd_chatter import CrowdChatter
 from utils.llm_client import OpenRouterClient
 from utils.bybit_executor import BybitExecutor
 from utils.ai_pipeline import fallback_market_decision
@@ -174,6 +175,7 @@ llm_client        = OpenRouterClient(store=store)
 raven             = RavenAgent(store=store, backtester=backtester, llm_client=llm_client,
                                symbols=ACTIVE_SYMBOLS,
                                orderflow_source=bybit_executor if LIVE_TRADING else None)
+crowd_chatter     = CrowdChatter(store, ACTIVE_SYMBOLS)
 
 # Gatekeeper gets its own PAID pinned-model client when a key is configured —
 # free-model roulette was answering ~0% of veto calls (both live B trades
@@ -342,6 +344,18 @@ async def raven_orderflow_monitor():
         await asyncio.sleep(interval)
 
 # ──────────────────────────────────────────────
+# Psyche's crowd chatter -- optional, daily data, display only. The source
+# asks each coin once per UTC day; the hourly wake-up only retries failures.
+# ──────────────────────────────────────────────
+async def crowd_chatter_cycle():
+    while True:
+        try:
+            STATE["crowd_chatter"] = await asyncio.to_thread(crowd_chatter.refresh)
+        except Exception as e:
+            logger.error(f"[CrowdChatter] Refresh failed: {e}")
+        await asyncio.sleep(3600)
+
+# ──────────────────────────────────────────────
 # FastAPI Application
 # ──────────────────────────────────────────────
 @asynccontextmanager
@@ -355,6 +369,7 @@ async def lifespan(app: FastAPI):
         asyncio.create_task(track_equity()),
         asyncio.create_task(raven_daily_cycle()),
         asyncio.create_task(raven_orderflow_monitor()),
+        asyncio.create_task(crowd_chatter_cycle()),
     ]
     try:
         yield
@@ -421,6 +436,7 @@ async def get_state():
         "symbols":        ACTIVE_SYMBOLS,
         "strategy":       STATE["strategy"],
         "fear_greed":     fear_greed,
+        "crowd_chatter":  STATE.get("crowd_chatter"),
         "raven":          raven.snapshot(),
         "ai_council":     STATE.get("ai_council", {"enabled": False}),
         "market_decision": STATE.get("market_decision"),

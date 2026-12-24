@@ -457,7 +457,8 @@ function updateCharacters(state) {
     ? `${openCount}/3 positions.${marginFreeText ? ` Free margin ${marginFreeText}.` : ''}`
     : 'Drawdown is limited; trades go through the risk filter.';
   const sovunLine = trimLine(state.news_report?.top_headline || 'Not enough news yet.', 92);
-  const psikhLine = fear.line || 'The crowd is neutral.';
+  const psikhLine = [fear.line || 'The crowd is neutral.', state.crowd_chatter?.line]
+    .filter(Boolean).join(' ');
   const flashLine = strategy.last_match
     ? `Match ${strategy.last_match.symbol}: ${String(strategy.action || 'buy').toUpperCase()}.`
     : strategy.message || 'Ready for a strategy.';
