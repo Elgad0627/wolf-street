@@ -31,8 +31,8 @@ class FakeAPI:
             raise self.fail[kind]
         if name == "search_cryptos":
             query = params["query"]
-            return [{"id": 9, "symbol": query + "X", "slug": "lookalike"},
-                    {"id": 1, "symbol": query, "slug": query.lower() + "-slug"}]
+            return [{"id": 9, "symbol": query + "X", "name": "Lookalike"},
+                    {"id": 1, "symbol": query, "name": query}]
         rows = self.mentions if params["kind"] == "mentions" else self.index
         return {"kind": params["kind"], "series": rows}
 
@@ -71,7 +71,7 @@ def test_ordinary_day_asks_for_seven_days_of_mentions_only(store):
     assert report["line"] == "BTC: chatter not unusually high (Mar 14)."
     assert api.calls == [
         ("search_cryptos", {"query": "BTC"}),
-        ("get_chart_data", {"class": "crypto", "identifier": "btc-slug",
+        ("get_chart_data", {"class": "crypto", "identifier": "BTC",
                             "kind": "mentions", "days": 7}),
     ]
 
@@ -136,7 +136,7 @@ def test_same_day_is_not_fetched_twice_even_after_restart(store):
     assert again["line"] == first["line"]
 
 
-def test_next_day_reuses_the_slug_and_fetches_again(store):
+def test_next_day_skips_the_lookup_and_fetches_again(store):
     api = FakeAPI()
     chatter(store, api).refresh()
     chatter(store, api, today=TODAY + timedelta(days=1)).refresh()
@@ -185,7 +185,7 @@ def test_coin_without_mention_data_is_not_asked_again_that_day(store):
 def test_unknown_ticker_is_reported_not_guessed(store):
     def api(name, params, key):
         assert name == "search_cryptos"
-        return [{"symbol": "OTHER", "slug": "other"}]
+        return [{"symbol": "OTHER", "name": "Other"}]
 
     report = chatter(store, api).refresh()
     assert report["line"] == "BTC: not enough chatter data."

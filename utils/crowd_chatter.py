@@ -111,7 +111,7 @@ class CrowdChatter:
             return _unavailable("Crowd chatter unavailable (no ASSETFEED_API_KEY).")
 
         cache = self.store.get_meta(META_KEY, {})
-        slugs = cache.get("slugs", {})
+        known = cache.get("known", [])
         today = self.today().isoformat()
         done = cache.get("coins", {}) if cache.get("day") == today else {}
 
@@ -119,7 +119,7 @@ class CrowdChatter:
             if symbol in done:
                 continue
             try:
-                done[symbol] = self._check(symbol, slugs, key)
+                done[symbol] = self._check(symbol, known, key)
             except HTTPError as e:
                 if e.code in (404, 422):   # the API has nothing for this coin
                     done[symbol] = {}
@@ -128,22 +128,20 @@ class CrowdChatter:
             except (OSError, HTTPException, ValueError, KeyError, TypeError) as e:
                 logger.warning(f"[CrowdChatter] {symbol}: {type(e).__name__}: {e}")
 
-        self.store.set_meta(META_KEY, {"day": today, "slugs": slugs, "coins": done})
+        self.store.set_meta(META_KEY, {"day": today, "known": known, "coins": done})
         coins = {symbol: done[symbol] for symbol in self.coins if symbol in done}
         if not coins:
             return _unavailable("Crowd chatter unavailable.")
         return {"available": True, "line": _line(coins), "coins": coins}
 
-    def _check(self, symbol: str, slugs: dict, key: str) -> dict:
-        slug = slugs.get(symbol)
-        if not slug:
+    def _check(self, symbol: str, known: list, key: str) -> dict:
+        if symbol not in known:
             found = self.get("search_cryptos", {"query": symbol}, key)
-            slug = next((c["slug"] for c in found if c["symbol"].upper() == symbol), None)
-            if not slug:
+            if not any(c["symbol"].upper() == symbol for c in found):
                 return {}
-            slugs[symbol] = slug
+            known.append(symbol)
 
-        params = {"class": "crypto", "identifier": slug, "kind": "mentions", "days": DAYS}
+        params = {"class": "crypto", "identifier": symbol, "kind": "mentions", "days": DAYS}
         result = summarize(self.get("get_chart_data", params, key)["series"])
         if result is None:
             return {}
