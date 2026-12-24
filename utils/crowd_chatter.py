@@ -23,6 +23,7 @@ MAX_COINS = 3
 MIN_EARLIER_DAYS = 4
 MIN_MENTIONS = 20      # below this, a doubling is just noise
 SPIKE_RATIO = 2.0
+MAX_MENTIONS = 1e12    # anything above this is a broken value, not a count
 META_KEY = "crowd_chatter"
 
 
@@ -39,15 +40,22 @@ def api_get(name: str, params: dict, key: str):
     return body["data"]
 
 
+def _within(value, top):
+    """The value if it lies between 0 and top, else None. Also rules out NaN,
+    infinity and integers too large for float arithmetic."""
+    return value if value is not None and 0 <= value <= top else None
+
+
 def summarize(series: list[dict]) -> dict | None:
     """Compare the latest day that has arrived with the median of the days
     before it. Null days are unknown, so they are left out."""
-    points = sorted((p["date"], p["value"]) for p in series if p["value"] is not None)
+    points = sorted((p["date"], p["value"]) for p in series
+                    if _within(p["value"], MAX_MENTIONS) is not None)
     if len(points) <= MIN_EARLIER_DAYS:
         return None
     day, latest = points[-1]
     usual = statistics.median(value for _, value in points[:-1])
-    if usual <= 0:
+    if usual < 0.5:  # counts are whole numbers, so this means none
         return None
     ratio = latest / usual
     return {"date": day, "mentions": latest, "usual": usual,
@@ -147,6 +155,6 @@ class CrowdChatter:
             return {}
         if result["spike"]:
             rows = self.get("get_chart_data", {**params, "kind": "index"}, key)["series"]
-            result["sentiment"] = next(
-                (p["value"] for p in rows if p["date"] == result["date"]), None)
+            result["sentiment"] = _within(next(
+                (p["value"] for p in rows if p["date"] == result["date"]), None), 100)
         return result

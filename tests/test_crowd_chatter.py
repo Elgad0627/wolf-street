@@ -1,4 +1,5 @@
 """Psyche's optional crowd chatter source. Every API reply here is mocked."""
+import json
 from datetime import date, timedelta
 from urllib.error import HTTPError
 
@@ -189,6 +190,29 @@ def test_unknown_ticker_is_reported_not_guessed(store):
 
     report = chatter(store, api).refresh()
     assert report["line"] == "BTC: not enough chatter data."
+
+
+@pytest.mark.parametrize("bad", [
+    10 ** 400, float("inf"), float("-inf"), float("nan"), 1e308, -5], ids=["huge-int", "inf", "-inf", "nan", "1e308", "negative"])
+@pytest.mark.parametrize("values", [
+    lambda bad: QUIET + [bad], lambda bad: [bad] * 3 + QUIET[3:] + [101]], ids=["latest", "earlier"])
+def test_impossible_mention_counts_are_skipped(store, bad, values):
+    report = chatter(store, FakeAPI(mentions=series(values(bad)))).refresh()
+    assert report["line"].startswith("BTC: ")
+    json.dumps(report, allow_nan=False)  # /api/state has to serialise it
+
+
+def test_tiny_fraction_cannot_make_an_endless_ratio():
+    assert summarize(series([1e-320] * 6 + [100])) is None
+
+
+@pytest.mark.parametrize("bad", [
+    10 ** 400, float("inf"), float("-inf"), float("nan"), -5, 101], ids=["huge-int", "inf", "-inf", "nan", "negative", "over-100"])
+def test_impossible_sentiment_is_treated_as_unknown(store, bad):
+    api = FakeAPI(mentions=series(QUIET + [250]), index=series([50] * 6 + [bad]))
+    report = chatter(store, api).refresh()
+    assert report["coins"]["BTC"]["sentiment"] is None
+    json.dumps(report, allow_nan=False)
 
 
 def test_mood_score_is_untouched_by_chatter():
